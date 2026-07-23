@@ -65,6 +65,10 @@ The script uses these defaults (defined in `src/state.js` and `src/flow.js`):
 | `RETRY_ATTEMPTS`     | 10             | Times to retry finding the submit button |
 | `RETRY_INTERVAL_MS`  | 250            | Delay between retries                    |
 
+## Credits
+
+Based on the original idea by [@pozil](https://github.com/pozil): [gist](https://gist.github.com/pozil/252d4b04ec7308723a88ed4632b24c2c) (captured in [`reference.js`](reference.js)).
+
 ## License
 
 MIT

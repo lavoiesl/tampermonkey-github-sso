@@ -35,9 +35,13 @@ export function getPendingOrgs(doc) {
  */
 export function injectTriggerButton(onClick, doc) {
   if (!doc) doc = document;
-  const heading = doc.querySelector('h2.SsoOrgsSettingsList-module__heading__sL_zX');
+  const heading = doc.querySelector(
+    'h2.SsoOrgsSettingsList-module__heading__sL_zX',
+  );
   if (!heading) {
-    console.warn('GitHub SSO: Cannot inject button — expected DOM structure not found');
+    console.warn(
+      'GitHub SSO: Cannot inject button — expected DOM structure not found',
+    );
     return false;
   }
 

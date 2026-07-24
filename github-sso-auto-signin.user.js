@@ -9,58 +9,6 @@
 // @grant        none
 // ==/UserScript==
 (() => {
-  // src/state.js
-  var COOKIE_KEY = "gh-auto-sso";
-  var COOKIE_DURATION_MS = 18e4;
-  var DEFAULT_STATE = {
-    isRunning: false,
-    queue: [],
-    completed: [],
-    skipped: [],
-    currentOrg: null
-  };
-  function loadState() {
-    const cookies = document.cookie.split(";");
-    for (const cookie of cookies) {
-      const [key, ...rest] = cookie.trim().split("=");
-      if (key === COOKIE_KEY) {
-        try {
-          return JSON.parse(decodeURIComponent(rest.join("=")));
-        } catch {
-          return { ...DEFAULT_STATE };
-        }
-      }
-    }
-    return { ...DEFAULT_STATE };
-  }
-  function saveState(state) {
-    const expires = new Date(Date.now() + COOKIE_DURATION_MS).toUTCString();
-    const value = encodeURIComponent(JSON.stringify(state));
-    document.cookie = `${COOKIE_KEY}=${value}; expires=${expires}; path=/`;
-  }
-  function clearState() {
-    document.cookie = `${COOKIE_KEY}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/`;
-  }
-
-  // src/url-matching.js
-  var SETTINGS_SSO_URL = "https://github.com/settings/sso";
-  function isSettingsSsoPage(url) {
-    return url === SETTINGS_SSO_URL || url === SETTINGS_SSO_URL + "/";
-  }
-  function isSsoConfirmationPage(url) {
-    return /^https:\/\/github\.com\/orgs\/[^/]+\/sso/.test(url);
-  }
-
-  // src/retry.js
-  function retry(fn, attemptsLeft, intervalMs, onExhausted) {
-    if (fn()) return;
-    if (attemptsLeft <= 1) {
-      onExhausted();
-      return;
-    }
-    setTimeout(() => retry(fn, attemptsLeft - 1, intervalMs, onExhausted), intervalMs);
-  }
-
   // src/dom.js
   function getPendingOrgs(doc) {
     if (!doc) doc = document;
@@ -79,9 +27,13 @@
   }
   function injectTriggerButton(onClick, doc) {
     if (!doc) doc = document;
-    const heading = doc.querySelector("h2.SsoOrgsSettingsList-module__heading__sL_zX");
+    const heading = doc.querySelector(
+      "h2.SsoOrgsSettingsList-module__heading__sL_zX"
+    );
     if (!heading) {
-      console.warn("GitHub SSO: Cannot inject button — expected DOM structure not found");
+      console.warn(
+        "GitHub SSO: Cannot inject button — expected DOM structure not found"
+      );
       return false;
     }
     const button = doc.createElement("button");
@@ -103,11 +55,20 @@
     return false;
   }
 
+  // src/url-matching.js
+  var SETTINGS_SSO_URL = "https://github.com/settings/sso";
+  function isSettingsSsoPage(url) {
+    return url === SETTINGS_SSO_URL || url === `${SETTINGS_SSO_URL}/`;
+  }
+  function isSsoConfirmationPage(url) {
+    return /^https:\/\/github\.com\/orgs\/[^/]+\/sso/.test(url);
+  }
+
   // src/flow.js
   var RETRY_ATTEMPTS = 10;
   var RETRY_INTERVAL_MS = 250;
   function ssoUrlForOrg(slug) {
-    return "https://github.com/orgs/" + slug + "/sso?return_to=%2Fsettings%2Fsso";
+    return `https://github.com/orgs/${slug}/sso?return_to=%2Fsettings%2Fsso`;
   }
   function startRun(orgs, { saveState: saveState2, navigate }) {
     const state = {
@@ -139,7 +100,9 @@
   function handleConfirmationPage(state, { saveState: saveState2, clearState: clearState2, navigate, clickSubmitButton: clickSubmitButton2, retry: retry2 }) {
     saveState2(state);
     const onExhausted = () => {
-      console.warn("GitHub SSO: Skipped " + state.currentOrg + " — submit button not found after retries");
+      console.warn(
+        "GitHub SSO: Skipped " + state.currentOrg + " — submit button not found after retries"
+      );
       const skipped = [...state.skipped, state.currentOrg];
       if (state.queue.length === 0) {
         finishRun({ ...state, skipped, currentOrg: null }, { clearState: clearState2 });
@@ -160,16 +123,62 @@
     const skippedCount = state.skipped.length;
     const completedList = state.completed.join(", ");
     const skippedList = state.skipped.join(", ");
-    let message = "GitHub SSO: Complete — " + completedCount + " signed in";
+    let message = `GitHub SSO: Complete — ${completedCount} signed in`;
     if (completedCount > 0) {
-      message += " (" + completedList + ")";
+      message += ` (${completedList})`;
     }
-    message += ", " + skippedCount + " skipped";
+    message += `, ${skippedCount} skipped`;
     if (skippedCount > 0) {
-      message += " (" + skippedList + ")";
+      message += ` (${skippedList})`;
     }
     console.log(message);
     clearState2();
+  }
+
+  // src/retry.js
+  function retry(fn, attemptsLeft, intervalMs, onExhausted) {
+    if (fn()) return;
+    if (attemptsLeft <= 1) {
+      onExhausted();
+      return;
+    }
+    setTimeout(
+      () => retry(fn, attemptsLeft - 1, intervalMs, onExhausted),
+      intervalMs
+    );
+  }
+
+  // src/state.js
+  var COOKIE_KEY = "gh-auto-sso";
+  var COOKIE_DURATION_MS = 18e4;
+  var DEFAULT_STATE = {
+    isRunning: false,
+    queue: [],
+    completed: [],
+    skipped: [],
+    currentOrg: null
+  };
+  function loadState() {
+    const cookies = document.cookie.split(";");
+    for (const cookie of cookies) {
+      const [key, ...rest] = cookie.trim().split("=");
+      if (key === COOKIE_KEY) {
+        try {
+          return JSON.parse(decodeURIComponent(rest.join("=")));
+        } catch {
+          return { ...DEFAULT_STATE };
+        }
+      }
+    }
+    return { ...DEFAULT_STATE };
+  }
+  function saveState(state) {
+    const expires = new Date(Date.now() + COOKIE_DURATION_MS).toUTCString();
+    const value = encodeURIComponent(JSON.stringify(state));
+    document.cookie = `${COOKIE_KEY}=${value}; expires=${expires}; path=/`;
+  }
+  function clearState() {
+    document.cookie = `${COOKIE_KEY}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/`;
   }
 
   // src/main.js

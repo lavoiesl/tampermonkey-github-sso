@@ -1,10 +1,16 @@
-import { describe, it, expect, vi } from 'vitest';
-import { startRun, resumeFromSettings, handleConfirmationPage, finishRun, ssoUrlForOrg } from './flow.js';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  finishRun,
+  handleConfirmationPage,
+  resumeFromSettings,
+  ssoUrlForOrg,
+  startRun,
+} from './flow.js';
 
 describe('ssoUrlForOrg', () => {
   it('builds correct SSO URL for an org slug', () => {
     expect(ssoUrlForOrg('acme-corp')).toBe(
-      'https://github.com/orgs/acme-corp/sso?return_to=%2Fsettings%2Fsso'
+      'https://github.com/orgs/acme-corp/sso?return_to=%2Fsettings%2Fsso',
     );
   });
 });
@@ -24,7 +30,7 @@ describe('startRun', () => {
       currentOrg: 'org-a',
     });
     expect(navigate).toHaveBeenCalledWith(
-      'https://github.com/orgs/org-a/sso?return_to=%2Fsettings%2Fsso'
+      'https://github.com/orgs/org-a/sso?return_to=%2Fsettings%2Fsso',
     );
   });
 
@@ -42,7 +48,7 @@ describe('startRun', () => {
       currentOrg: 'only-org',
     });
     expect(navigate).toHaveBeenCalledWith(
-      'https://github.com/orgs/only-org/sso?return_to=%2Fsettings%2Fsso'
+      'https://github.com/orgs/only-org/sso?return_to=%2Fsettings%2Fsso',
     );
   });
 });
@@ -71,7 +77,7 @@ describe('resumeFromSettings', () => {
       currentOrg: 'org-b',
     });
     expect(navigate).toHaveBeenCalledWith(
-      'https://github.com/orgs/org-b/sso?return_to=%2Fsettings%2Fsso'
+      'https://github.com/orgs/org-b/sso?return_to=%2Fsettings%2Fsso',
     );
     expect(clearState).not.toHaveBeenCalled();
   });
@@ -95,7 +101,7 @@ describe('resumeFromSettings', () => {
     expect(clearState).toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
     expect(consoleSpy).toHaveBeenCalledWith(
-      'GitHub SSO: Complete — 2 signed in (org-a, org-b), 0 skipped'
+      'GitHub SSO: Complete — 2 signed in (org-a, org-b), 0 skipped',
     );
 
     consoleSpy.mockRestore();
@@ -118,10 +124,21 @@ describe('handleConfirmationPage', () => {
       currentOrg: 'org-a',
     };
 
-    handleConfirmationPage(state, { saveState, clearState, navigate, clickSubmitButton, retry: retryFn });
+    handleConfirmationPage(state, {
+      saveState,
+      clearState,
+      navigate,
+      clickSubmitButton,
+      retry: retryFn,
+    });
 
     expect(saveState).toHaveBeenCalledWith(state);
-    expect(retryFn).toHaveBeenCalledWith(clickSubmitButton, 10, 250, expect.any(Function));
+    expect(retryFn).toHaveBeenCalledWith(
+      clickSubmitButton,
+      10,
+      250,
+      expect.any(Function),
+    );
   });
 
   it('on exhaustion, marks org as skipped and navigates to settings', () => {
@@ -141,14 +158,20 @@ describe('handleConfirmationPage', () => {
       currentOrg: 'org-a',
     };
 
-    handleConfirmationPage(state, { saveState, clearState, navigate, clickSubmitButton, retry: retryFn });
+    handleConfirmationPage(state, {
+      saveState,
+      clearState,
+      navigate,
+      clickSubmitButton,
+      retry: retryFn,
+    });
 
     // Get the onExhausted callback passed to retry
     const onExhausted = retryFn.mock.calls[0][3];
     onExhausted();
 
     expect(warnSpy).toHaveBeenCalledWith(
-      'GitHub SSO: Skipped org-a — submit button not found after retries'
+      'GitHub SSO: Skipped org-a — submit button not found after retries',
     );
     expect(saveState).toHaveBeenCalledTimes(2);
     expect(saveState).toHaveBeenLastCalledWith({
@@ -181,14 +204,20 @@ describe('handleConfirmationPage', () => {
       currentOrg: 'org-a',
     };
 
-    handleConfirmationPage(state, { saveState, clearState, navigate, clickSubmitButton, retry: retryFn });
+    handleConfirmationPage(state, {
+      saveState,
+      clearState,
+      navigate,
+      clickSubmitButton,
+      retry: retryFn,
+    });
 
     const onExhausted = retryFn.mock.calls[0][3];
     onExhausted();
 
     expect(clearState).toHaveBeenCalled();
     expect(logSpy).toHaveBeenCalledWith(
-      'GitHub SSO: Complete — 1 signed in (org-b), 1 skipped (org-a)'
+      'GitHub SSO: Complete — 1 signed in (org-b), 1 skipped (org-a)',
     );
 
     warnSpy.mockRestore();
@@ -212,7 +241,7 @@ describe('finishRun', () => {
     finishRun(state, { clearState });
 
     expect(consoleSpy).toHaveBeenCalledWith(
-      'GitHub SSO: Complete — 3 signed in (org-a, org-b, org-c), 1 skipped (org-d)'
+      'GitHub SSO: Complete — 3 signed in (org-a, org-b, org-c), 1 skipped (org-d)',
     );
     expect(clearState).toHaveBeenCalled();
 
@@ -234,7 +263,7 @@ describe('finishRun', () => {
     finishRun(state, { clearState });
 
     expect(consoleSpy).toHaveBeenCalledWith(
-      'GitHub SSO: Complete — 0 signed in, 1 skipped (org-a)'
+      'GitHub SSO: Complete — 0 signed in, 1 skipped (org-a)',
     );
     expect(clearState).toHaveBeenCalled();
 
@@ -256,7 +285,7 @@ describe('finishRun', () => {
     finishRun(state, { clearState });
 
     expect(consoleSpy).toHaveBeenCalledWith(
-      'GitHub SSO: Complete — 1 signed in (org-a), 0 skipped'
+      'GitHub SSO: Complete — 1 signed in (org-a), 0 skipped',
     );
     expect(clearState).toHaveBeenCalled();
 

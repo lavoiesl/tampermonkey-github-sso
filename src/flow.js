@@ -9,7 +9,7 @@ export const RETRY_INTERVAL_MS = 250;
  * @returns {string} Full URL
  */
 export function ssoUrlForOrg(slug) {
-  return 'https://github.com/orgs/' + slug + '/sso?return_to=%2Fsettings%2Fsso';
+  return `https://github.com/orgs/${slug}/sso?return_to=%2Fsettings%2Fsso`;
 }
 
 /**
@@ -74,11 +74,18 @@ export function resumeFromSettings(state, { saveState, clearState, navigate }) {
  * @param {() => boolean} deps.clickSubmitButton - Attempts to click submit, returns success
  * @param {(fn, attempts, interval, onExhausted) => void} deps.retry - Retry utility
  */
-export function handleConfirmationPage(state, { saveState, clearState, navigate, clickSubmitButton, retry }) {
+export function handleConfirmationPage(
+  state,
+  { saveState, clearState, navigate, clickSubmitButton, retry },
+) {
   saveState(state);
 
   const onExhausted = () => {
-    console.warn('GitHub SSO: Skipped ' + state.currentOrg + ' — submit button not found after retries');
+    console.warn(
+      'GitHub SSO: Skipped ' +
+        state.currentOrg +
+        ' — submit button not found after retries',
+    );
     const skipped = [...state.skipped, state.currentOrg];
 
     if (state.queue.length === 0) {
@@ -111,17 +118,15 @@ export function finishRun(state, { clearState }) {
   const completedList = state.completed.join(', ');
   const skippedList = state.skipped.join(', ');
 
-  let message = 'GitHub SSO: Complete — ' + completedCount + ' signed in';
+  let message = `GitHub SSO: Complete — ${completedCount} signed in`;
   if (completedCount > 0) {
-    message += ' (' + completedList + ')';
+    message += ` (${completedList})`;
   }
-  message += ', ' + skippedCount + ' skipped';
+  message += `, ${skippedCount} skipped`;
   if (skippedCount > 0) {
-    message += ' (' + skippedList + ')';
+    message += ` (${skippedList})`;
   }
 
   console.log(message);
   clearState();
 }
-
-

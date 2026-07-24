@@ -1,13 +1,16 @@
-import { loadState, saveState, clearState } from './state.js';
-import { isSettingsSsoPage, isSsoConfirmationPage } from './url-matching.js';
-import { retry } from './retry.js';
-import { getPendingOrgs, injectTriggerButton, clickSubmitButton } from './dom.js';
 import {
-  startRun,
-  resumeFromSettings,
+  clickSubmitButton,
+  getPendingOrgs,
+  injectTriggerButton,
+} from './dom.js';
+import {
   handleConfirmationPage,
-  ssoUrlForOrg,
+  resumeFromSettings,
+  startRun,
 } from './flow.js';
+import { retry } from './retry.js';
+import { clearState, loadState, saveState } from './state.js';
+import { isSettingsSsoPage, isSsoConfirmationPage } from './url-matching.js';
 
 /**
  * Entry point: route based on current URL and persisted state.
@@ -16,7 +19,9 @@ export function main() {
   const state = loadState();
   const url = window.location.href;
 
-  const navigate = (href) => { window.location.href = href; };
+  const navigate = (href) => {
+    window.location.href = href;
+  };
   const deps = { saveState, clearState, navigate, clickSubmitButton, retry };
 
   if (isSettingsSsoPage(url)) {

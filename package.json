@@ -6,11 +6,19 @@
   "description": "Tampermonkey userscript to automate GitHub SSO sign-in for multiple organizations",
   "scripts": {
     "build": "node scripts/build.js",
-    "test": "vitest --run"
+    "test": "vitest --run",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "prepare": "husky"
+  },
+  "engines": {
+    "node": ">=20"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.5.5",
     "esbuild": "^0.28.1",
     "fast-check": "^3.22.0",
+    "husky": "^9.1.7",
     "jsdom": "^25.0.1",
     "vitest": "^2.1.8"
   }

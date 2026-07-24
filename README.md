@@ -8,14 +8,14 @@ If you belong to multiple organizations that require SSO authentication, GitHub 
 
 ## How it works
 
-1. On `github.com/settings/sso`, the script detects organizations with pending SSO sign-in
-2. A **"SSO sign in all"** button is injected next to the section heading
-3. Clicking it kicks off an automated flow:
+1. On any GitHub page, if a **global SSO banner** is displayed, the script injects an **"Auto SSO"** button directly into the banner. Clicking it navigates to the SSO settings page, automatically signs in to all pending organizations, and returns you to the original page.
+2. On `github.com/settings/sso`, the script detects organizations with pending SSO sign-in and injects an **"SSO sign in all"** button next to the section heading.
+3. The automated flow:
    - Navigates to each org's SSO confirmation page (`/orgs/{slug}/sso`)
    - Clicks the submit button to authorize
    - Returns to the settings page and moves to the next org
 4. State is persisted in a cookie so the flow survives page navigations
-5. Once all orgs are processed, it logs a summary and cleans up
+5. Once all orgs are processed, it navigates back to the originating page (or `/settings/sso` as fallback) and logs a summary
 
 Organizations where the submit button can't be found (e.g., requires additional 2FA) are skipped and reported at the end.
 
@@ -27,7 +27,7 @@ Organizations where the submit button can't be found (e.g., requires additional 
    **[Install github-sso-auto-signin.user.js](https://raw.githubusercontent.com/lavoiesl/tampermonkey-github-sso/main/github-sso-auto-signin.user.js)**
 
 3. Tampermonkey will open a tab showing the script — click **Install**
-4. Navigate to https://github.com/settings/sso and you'll see the button
+4. Navigate to any GitHub page — if an SSO banner is shown, you'll see the **Auto SSO** button. You can also go to https://github.com/settings/sso directly for the **SSO sign in all** button.
 
 ## Development
 

@@ -28,6 +28,7 @@ describe('startRun', () => {
       completed: [],
       skipped: [],
       currentOrg: 'org-a',
+      returnTo: null,
     });
     expect(navigate).toHaveBeenCalledWith(
       'https://github.com/orgs/org-a/sso?return_to=%2Fsettings%2Fsso',
@@ -46,6 +47,7 @@ describe('startRun', () => {
       completed: [],
       skipped: [],
       currentOrg: 'only-org',
+      returnTo: null,
     });
     expect(navigate).toHaveBeenCalledWith(
       'https://github.com/orgs/only-org/sso?return_to=%2Fsettings%2Fsso',
@@ -94,12 +96,13 @@ describe('resumeFromSettings', () => {
       completed: ['org-a'],
       skipped: [],
       currentOrg: 'org-b',
+      returnTo: null,
     };
 
     resumeFromSettings(state, { saveState, clearState, navigate });
 
     expect(clearState).toHaveBeenCalled();
-    expect(navigate).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith('https://github.com/settings/sso');
     expect(consoleSpy).toHaveBeenCalledWith(
       'GitHub SSO: Complete — 2 signed in (org-a, org-b), 0 skipped',
     );
@@ -228,6 +231,7 @@ describe('handleConfirmationPage', () => {
 describe('finishRun', () => {
   it('logs summary with completed and skipped orgs', () => {
     const clearState = vi.fn();
+    const navigate = vi.fn();
     const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 
     const state = {
@@ -236,20 +240,23 @@ describe('finishRun', () => {
       completed: ['org-a', 'org-b', 'org-c'],
       skipped: ['org-d'],
       currentOrg: null,
+      returnTo: 'https://github.com/notifications',
     };
 
-    finishRun(state, { clearState });
+    finishRun(state, { clearState, navigate });
 
     expect(consoleSpy).toHaveBeenCalledWith(
       'GitHub SSO: Complete — 3 signed in (org-a, org-b, org-c), 1 skipped (org-d)',
     );
     expect(clearState).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith('https://github.com/notifications');
 
     consoleSpy.mockRestore();
   });
 
   it('logs summary with zero completed', () => {
     const clearState = vi.fn();
+    const navigate = vi.fn();
     const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 
     const state = {
@@ -258,20 +265,23 @@ describe('finishRun', () => {
       completed: [],
       skipped: ['org-a'],
       currentOrg: null,
+      returnTo: null,
     };
 
-    finishRun(state, { clearState });
+    finishRun(state, { clearState, navigate });
 
     expect(consoleSpy).toHaveBeenCalledWith(
       'GitHub SSO: Complete — 0 signed in, 1 skipped (org-a)',
     );
     expect(clearState).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith('https://github.com/settings/sso');
 
     consoleSpy.mockRestore();
   });
 
   it('logs summary with zero skipped', () => {
     const clearState = vi.fn();
+    const navigate = vi.fn();
     const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 
     const state = {
@@ -280,14 +290,16 @@ describe('finishRun', () => {
       completed: ['org-a'],
       skipped: [],
       currentOrg: null,
+      returnTo: null,
     };
 
-    finishRun(state, { clearState });
+    finishRun(state, { clearState, navigate });
 
     expect(consoleSpy).toHaveBeenCalledWith(
       'GitHub SSO: Complete — 1 signed in (org-a), 0 skipped',
     );
     expect(clearState).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith('https://github.com/settings/sso');
 
     consoleSpy.mockRestore();
   });

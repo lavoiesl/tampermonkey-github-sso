@@ -12,11 +12,10 @@ const OUT = resolve(ROOT, 'github-sso-auto-signin.user.js');
 const BANNER = `// ==UserScript==
 // @name         GitHub SSO Auto Sign-In
 // @namespace    https://github.com/lavoiesl/tampermonkey-github-sso
-// @version      1.0
+// @version      1.1
 // @description  Automates SSO sign-in for all pending organizations from /settings/sso
 // @author       lavoiesl
-// @match        https://github.com/settings/sso
-// @match        https://github.com/orgs/*/sso*
+// @match        https://github.com/*
 // @grant        none
 // ==/UserScript==`;
 

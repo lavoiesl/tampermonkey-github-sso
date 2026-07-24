@@ -20,14 +20,16 @@ export function ssoUrlForOrg(slug) {
  * @param {object} deps - Injected dependencies
  * @param {(state: object) => void} deps.saveState - Persists state to cookie
  * @param {(url: string) => void} deps.navigate - Sets window.location.href
+ * @param {string|null} [returnTo=null] - URL to return to after completing the run
  */
-export function startRun(orgs, { saveState, navigate }) {
+export function startRun(orgs, { saveState, navigate }, returnTo = null) {
   const state = {
     isRunning: true,
     queue: orgs.slice(1),
     completed: [],
     skipped: [],
     currentOrg: orgs[0],
+    returnTo,
   };
   saveState(state);
   navigate(ssoUrlForOrg(orgs[0]));
@@ -47,7 +49,10 @@ export function resumeFromSettings(state, { saveState, clearState, navigate }) {
   const completed = [...state.completed, state.currentOrg];
 
   if (state.queue.length === 0) {
-    finishRun({ ...state, completed, currentOrg: null }, { clearState });
+    finishRun(
+      { ...state, completed, currentOrg: null },
+      { clearState, navigate },
+    );
     return;
   }
 
@@ -89,7 +94,10 @@ export function handleConfirmationPage(
     const skipped = [...state.skipped, state.currentOrg];
 
     if (state.queue.length === 0) {
-      finishRun({ ...state, skipped, currentOrg: null }, { clearState });
+      finishRun(
+        { ...state, skipped, currentOrg: null },
+        { clearState, navigate },
+      );
       return;
     }
 
@@ -106,13 +114,14 @@ export function handleConfirmationPage(
 }
 
 /**
- * Finish the run: log completion summary and clear state.
+ * Finish the run: log completion summary, clear state, and navigate to returnTo.
  *
  * @param {object} state - Final runtime state
  * @param {object} deps - Injected dependencies
  * @param {() => void} deps.clearState - Deletes the state cookie
+ * @param {(url: string) => void} deps.navigate - Sets window.location.href
  */
-export function finishRun(state, { clearState }) {
+export function finishRun(state, { clearState, navigate }) {
   const completedCount = state.completed.length;
   const skippedCount = state.skipped.length;
   const completedList = state.completed.join(', ');
@@ -129,4 +138,7 @@ export function finishRun(state, { clearState }) {
 
   console.log(message);
   clearState();
+
+  const destination = state.returnTo || SETTINGS_SSO_URL;
+  navigate(destination);
 }

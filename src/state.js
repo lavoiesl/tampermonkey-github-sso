@@ -34,4 +34,4 @@ function clearState() {
   document.cookie = `${COOKIE_KEY}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/`;
 }
 
-export { loadState, saveState, clearState, DEFAULT_STATE, COOKIE_KEY };
+export { COOKIE_KEY, clearState, DEFAULT_STATE, loadState, saveState };

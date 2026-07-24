@@ -8,6 +8,12 @@
  */
 export function retry(fn, attemptsLeft, intervalMs, onExhausted) {
   if (fn()) return;
-  if (attemptsLeft <= 1) { onExhausted(); return; }
-  setTimeout(() => retry(fn, attemptsLeft - 1, intervalMs, onExhausted), intervalMs);
+  if (attemptsLeft <= 1) {
+    onExhausted();
+    return;
+  }
+  setTimeout(
+    () => retry(fn, attemptsLeft - 1, intervalMs, onExhausted),
+    intervalMs,
+  );
 }

@@ -1,11 +1,10 @@
 // ==UserScript==
 // @name         GitHub SSO Auto Sign-In
 // @namespace    https://github.com/lavoiesl/tampermonkey-github-sso
-// @version      1.0
+// @version      1.1
 // @description  Automates SSO sign-in for all pending organizations from /settings/sso
 // @author       lavoiesl
-// @match        https://github.com/settings/sso
-// @match        https://github.com/orgs/*/sso*
+// @match        https://github.com/*
 // @grant        none
 // ==/UserScript==
 (() => {
@@ -31,19 +30,75 @@
       "h2.SsoOrgsSettingsList-module__heading__sL_zX"
     );
     if (!heading) {
-      console.warn(
-        "GitHub SSO: Cannot inject button — expected DOM structure not found"
-      );
       return false;
     }
+    if (heading.querySelector("[data-auto-sso-trigger]")) return true;
     const button = doc.createElement("button");
     button.type = "button";
     button.className = "btn btn-sm";
     button.textContent = "SSO sign in all";
     button.style.marginLeft = "8px";
+    button.setAttribute("data-auto-sso-trigger", "true");
     button.addEventListener("click", onClick);
     heading.appendChild(button);
     return true;
+  }
+  function observeTriggerButton(onClick, doc) {
+    if (!doc) doc = document;
+    if (injectTriggerButton(onClick, doc)) return;
+    const observer = new MutationObserver(() => {
+      if (injectTriggerButton(onClick, doc)) {
+        observer.disconnect();
+      }
+    });
+    observer.observe(doc.body, { childList: true, subtree: true });
+  }
+  function injectBannerButton(onClick, doc) {
+    if (!doc) doc = document;
+    const banner = doc.querySelector('[data-testid="global-sso-banner"]');
+    if (!banner) return false;
+    if (banner.querySelector("[data-auto-sso]")) return true;
+    const actionsContainer = banner.querySelector(
+      ".prc-Banner-BannerActionsContainer-PdBu1"
+    );
+    if (!actionsContainer) return false;
+    const existingBtn = actionsContainer.querySelector('a[href*="/sso"]') || actionsContainer.querySelector("button.prc-Button-ButtonBase-9n-Xk");
+    if (!existingBtn) return false;
+    const autoSsoBtn = existingBtn.cloneNode(true);
+    const wrapper = doc.createElement("a");
+    wrapper.href = "#";
+    wrapper.setAttribute("data-auto-sso", "true");
+    wrapper.className = existingBtn.className;
+    wrapper.style.cssText = "background-color: #1f6feb; border-color: #1f6feb; color: #ffffff; text-decoration: none;";
+    const labelSource = autoSsoBtn.querySelector('[data-component="text"]');
+    if (labelSource) {
+      const content = doc.createElement("span");
+      content.setAttribute("data-component", "buttonContent");
+      content.setAttribute("data-align", "center");
+      content.className = autoSsoBtn.querySelector('[data-component="buttonContent"]')?.className || "";
+      const label = doc.createElement("span");
+      label.setAttribute("data-component", "text");
+      label.className = labelSource.className;
+      label.textContent = "Auto SSO";
+      content.appendChild(label);
+      wrapper.appendChild(content);
+    } else {
+      wrapper.textContent = "Auto SSO";
+    }
+    wrapper.addEventListener("click", (e) => {
+      e.preventDefault();
+      onClick();
+    });
+    actionsContainer.appendChild(wrapper);
+    return true;
+  }
+  function observeBanner(onClick, doc) {
+    if (!doc) doc = document;
+    injectBannerButton(onClick, doc);
+    const observer = new MutationObserver(() => {
+      injectBannerButton(onClick, doc);
+    });
+    observer.observe(doc.body, { childList: true, subtree: true });
   }
   function clickSubmitButton(doc) {
     if (!doc) doc = document;
@@ -63,6 +118,9 @@
   function isSsoConfirmationPage(url) {
     return /^https:\/\/github\.com\/orgs\/[^/]+\/sso/.test(url);
   }
+  function isGitHubPage(url) {
+    return url.startsWith("https://github.com/") && !isSettingsSsoPage(url) && !isSsoConfirmationPage(url);
+  }
 
   // src/flow.js
   var RETRY_ATTEMPTS = 10;
@@ -70,13 +128,14 @@
   function ssoUrlForOrg(slug) {
     return `https://github.com/orgs/${slug}/sso?return_to=%2Fsettings%2Fsso`;
   }
-  function startRun(orgs, { saveState: saveState2, navigate }) {
+  function startRun(orgs, { saveState: saveState2, navigate }, returnTo = null) {
     const state = {
       isRunning: true,
       queue: orgs.slice(1),
       completed: [],
       skipped: [],
-      currentOrg: orgs[0]
+      currentOrg: orgs[0],
+      returnTo
     };
     saveState2(state);
     navigate(ssoUrlForOrg(orgs[0]));
@@ -84,7 +143,10 @@
   function resumeFromSettings(state, { saveState: saveState2, clearState: clearState2, navigate }) {
     const completed = [...state.completed, state.currentOrg];
     if (state.queue.length === 0) {
-      finishRun({ ...state, completed, currentOrg: null }, { clearState: clearState2 });
+      finishRun(
+        { ...state, completed, currentOrg: null },
+        { clearState: clearState2, navigate }
+      );
       return;
     }
     const [nextOrg, ...remainingQueue] = state.queue;
@@ -105,7 +167,10 @@
       );
       const skipped = [...state.skipped, state.currentOrg];
       if (state.queue.length === 0) {
-        finishRun({ ...state, skipped, currentOrg: null }, { clearState: clearState2 });
+        finishRun(
+          { ...state, skipped, currentOrg: null },
+          { clearState: clearState2, navigate }
+        );
         return;
       }
       const newState = {
@@ -118,7 +183,7 @@
     };
     retry2(clickSubmitButton2, RETRY_ATTEMPTS, RETRY_INTERVAL_MS, onExhausted);
   }
-  function finishRun(state, { clearState: clearState2 }) {
+  function finishRun(state, { clearState: clearState2, navigate }) {
     const completedCount = state.completed.length;
     const skippedCount = state.skipped.length;
     const completedList = state.completed.join(", ");
@@ -133,6 +198,8 @@
     }
     console.log(message);
     clearState2();
+    const destination = state.returnTo || SETTINGS_SSO_URL;
+    navigate(destination);
   }
 
   // src/retry.js
@@ -156,7 +223,8 @@
     queue: [],
     completed: [],
     skipped: [],
-    currentOrg: null
+    currentOrg: null,
+    returnTo: null
   };
   function loadState() {
     const cookies = document.cookie.split(";");
@@ -191,24 +259,44 @@
     const deps = { saveState, clearState, navigate, clickSubmitButton, retry };
     if (isSettingsSsoPage(url)) {
       if (state.isRunning) {
-        resumeFromSettings(state, deps);
-      } else {
-        const orgs = getPendingOrgs();
-        if (orgs.length > 0) {
-          injectTriggerButton(() => {
-            const currentOrgs = getPendingOrgs();
-            if (currentOrgs.length === 0) {
-              console.log("GitHub SSO: No organizations require sign-in");
-              return;
-            }
-            startRun(currentOrgs, deps);
-          });
+        if (state.currentOrg) {
+          resumeFromSettings(state, deps);
+        } else {
+          const orgs = getPendingOrgs();
+          if (orgs.length === 0) {
+            console.log("GitHub SSO: No organizations require sign-in");
+            clearState();
+            navigate(state.returnTo || SETTINGS_SSO_URL);
+            return;
+          }
+          startRun(orgs, deps, state.returnTo);
         }
+      } else {
+        observeTriggerButton(() => {
+          const currentOrgs = getPendingOrgs();
+          if (currentOrgs.length === 0) {
+            console.log("GitHub SSO: No organizations require sign-in");
+            return;
+          }
+          startRun(currentOrgs, deps);
+        });
       }
     } else if (isSsoConfirmationPage(url)) {
       if (state.isRunning) {
         handleConfirmationPage(state, deps);
       }
+    } else if (isGitHubPage(url)) {
+      observeBanner(() => {
+        saveState({
+          isRunning: true,
+          queue: [],
+          completed: [],
+          skipped: [],
+          currentOrg: null,
+          returnTo: url
+        });
+        navigate(SETTINGS_SSO_URL);
+      });
     }
   }
   main();

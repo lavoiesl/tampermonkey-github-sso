@@ -7,6 +7,7 @@ const DEFAULT_STATE = {
   completed: [],
   skipped: [],
   currentOrg: null,
+  returnTo: null,
 };
 
 function loadState() {
